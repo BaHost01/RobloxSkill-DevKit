@@ -6,17 +6,22 @@
 
 ## 1. Overview
 
-Game design on Roblox differs fundamentally from traditional game development. The platform is social-first, mobile-dominant, and session-driven. Players discover games through friends, algorithmic recommendations, and the home page -- not storefronts. Retention is king: a game that retains players climbs the algorithm, which brings more players, which funds development. Every design decision should be evaluated through the lens of "does this make a player want to come back tomorrow?"
 
-Key platform realities that shape design:
+Start from the intended audience, devices and social context. Define the first action, what
+the player sees in response and the reason to choose another action. Give the player a good
+stopping point. Avoid inferring your own audience from platform-wide statistics.
 
-- **Young demographic skewing older** -- the audience ranges from 8 to 25+, with the fastest-growing segment being 17-24. Design for accessibility but do not condescend.
-- **Mobile dominance** -- over 60% of sessions happen on mobile. Touch controls, screen real estate, and performance constraints are first-class design considerations, not afterthoughts.
-- **Short sessions, high frequency** -- average session length is 20-30 minutes. Design loops that deliver satisfaction within that window while leaving hooks for return.
-- **Social discovery** -- players join games because friends are playing. Every system should have a social surface: something to show off, share, or do together.
-- **Free-to-play economy** -- revenue comes from Robux purchases. Monetization must feel fair or players leave and review-bomb. Design generosity first, then offer acceleration.
+## Prototype scorecard
 
----
+| Observable question | Evidence to record | One intervention to try |
+| --- | --- | --- |
+| Can a new player find the objective? | Time to first meaningful action and wrong turns | Change one sign or landmark |
+| Does the reward explain the next choice? | What the player tries after their first success | Preview the next upgrade and its cost |
+| Is failure recoverable? | Time between a mistake and the next attempt | Move a checkpoint or shorten recovery |
+| Can friends play together? | Time for a late joiner to participate | Give the joining player a short shared task |
+
+For runnable examples, start with [the genre selector](../workflows/new-game.md). Treat
+the timing ranges below as design examples. Revise them after observing first-time players.
 
 ## 2. Core Loop Design
 
@@ -78,22 +83,15 @@ Primary Loop (feels better) --> cycle repeats
 
 ## 3. Retention Mechanics
 
-Retention is the single most important metric on Roblox. The algorithm rewards games that bring players back, creating a virtuous cycle of visibility and growth. Day-1 retention (D1) above 30% is good. D7 above 15% is strong. D30 above 5% is exceptional.
+Compare return visits within comparable cohorts, devices and acquisition sources. Pair
+retention with task completion and feedback. Watch for improvements that hide a frustrating
+first session or a progression wall.
 
-### Daily Login Rewards
+### Daily login rewards
 
-Structure escalating value over consecutive days to punish breaks without being cruel.
-
-- **Days 1-3:** Small but useful resources (coins, basic items). Low commitment to start the habit.
-- **Days 4-6:** Moderately valuable rewards (rare materials, mid-tier eggs/crates). The streak starts feeling worth protecting.
-- **Day 7:** A significant reward (exclusive pet, large currency bundle, cosmetic). This is the anchor that keeps players coming back through the mundane early days.
-- **Days 8-14:** Reset the cycle but with higher base values. Optionally add a Day 14 mega-reward.
-- **Day 30:** A truly exclusive reward (unique title, legendary item). This becomes a flex and social proof.
-
-Design rules:
-- Never reset the streak to zero on a single missed day. Use a "streak freeze" mechanic or simply pause progress. Punishing players for having a life breeds resentment, not loyalty.
-- Show the full reward calendar so players can see what they are working toward.
-- Make the login reward collection feel ceremonial: a special UI, animation, and sound.
+Let players collect optional bonuses at a comfortable pace. Carry progress across missed days,
+explain reset times and provide an alternative way to earn meaningful items. Keep basic
+progression enjoyable for someone who visits occasionally.
 
 ### Limited-Time Events
 
@@ -103,23 +101,23 @@ Seasonal and time-limited content creates urgency and gives lapsed players a rea
 - **Collaboration events** -- partner with other Roblox games or IP for crossover content. Drives cross-pollination of player bases.
 - **Weekend events** -- double XP, boosted drop rates, special challenges. Low development cost, high engagement impact.
 
-Ethical FOMO guidelines:
+Make the event schedule clear.
 - Time-limited cosmetics are fine. Time-limited power is not. Players who miss an event should not be permanently weaker.
 - Bring back popular event items occasionally (maybe recolored) so players do not feel punished for discovering the game late.
 - Communicate event schedules clearly. Surprise events feel exciting; surprise endings feel unfair.
 
 ### Social Features That Drive Return Visits
 
-- **Guilds/clans/groups** -- players feel obligation to their social unit. Guild goals, guild leaderboards, and guild-exclusive content make the game feel like a shared commitment.
+- **Guilds/clans/groups** -- give members optional, cooperative goals that scale with active participation.
 - **Friends list integration** -- show when friends are playing. "Join friend" is one of the most powerful retention hooks on Roblox.
-- **Trading** -- when players invest time building a trade portfolio, they have sunk cost keeping them in the ecosystem. Trading also creates social bonds and community identity.
+- **Trading** -- protect both participants with a clear offer preview, revision checks and recoverable exchanges.
 - **Gifting** -- let players send items to friends. Generosity loops create reciprocal engagement.
 
 ### Collection Completion
 
 The "gotta catch 'em all" instinct is one of the most powerful motivators in game design.
 
-- **Visible collection progress** -- show X/Y collected with clear categories. A 73% complete collection nags at a player's brain.
+- **Visible collection progress** -- show X/Y collected with clear categories. Help players find missing items without hiding eligibility rules.
 - **Rarity tiers** -- common, uncommon, rare, epic, legendary, mythical. Each tier up should feel meaningfully harder to obtain but not impossible.
 - **Collection bonuses** -- completing a set grants a bonus (stat boost, cosmetic, title). This incentivizes collecting the "boring" items too.
 - **Index/bestiary/album UI** -- make the collection browsable, sortable, and shareable. Silhouettes for undiscovered items create curiosity.
@@ -335,7 +333,7 @@ Roblox is a social platform that happens to have games, not a game platform that
 ### Guilds/Groups
 
 - **Low barrier to entry** -- joining a guild should be easy. Creating one should be slightly harder.
-- **Guild goals** -- weekly/monthly objectives that require collective effort. This creates mutual obligation and communication.
+- **Guild goals** -- weekly/monthly objectives that require collective effort. Let people contribute at different times.
 - **Guild progression** -- the guild itself levels up, unlocking perks for all members. This gives members a reason to stay and contribute.
 - **Guild identity** -- custom names, logos, colors, and base areas. Pride in the group drives engagement.
 
@@ -472,7 +470,7 @@ Why it fails: competitive integrity is sacred. When a player loses because their
 
 The problem: the game is designed for PC first with mobile as an afterthought (or ignored entirely).
 
-Why it fails: over 60% of Roblox players are on mobile. If your game is unplayable or significantly worse on mobile, you are locking out the majority of your potential audience.
+A hidden objective or blocked jump button can prevent a touch player from completing the first action. Test a narrow viewport before adding more UI.
 
 - Test on mobile from day one.
 - Design UI for thumb reach, not mouse precision.

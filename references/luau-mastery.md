@@ -614,56 +614,22 @@ task.cancel(thread)
 
 ### RemoteEvents and RemoteFunctions
 
+Luau annotations document expectations but cannot validate client values at runtime.
+Accept `unknown` at the boundary, check shape and bounds, and let the server compute outcomes.
+A one-way action usually fits a RemoteEvent. Use a RemoteFunction only for a bounded request
+where the caller can afford to yield.
+
 ```luau
--- Server-client communication
-
--- SERVER SIDE
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Players = game:GetService("Players")
-
-local damageEvent = Instance.new("RemoteEvent")
-damageEvent.Name = "DamageEvent"
-damageEvent.Parent = ReplicatedStorage
-
--- Listen for client requests
-damageEvent.OnServerEvent:Connect(function(player: Player, targetName: string, amount: number)
-    -- ALWAYS validate client input on the server
-    if typeof(targetName) ~= "string" then
-        return
+local function readQuantity(value: unknown): number?
+    if type(value) == "number" and value >= 1 and value <= 50 and value % 1 == 0 then
+        return value
     end
-    if typeof(amount) ~= "number" or amount < 0 or amount > 100 then
-        return
-    end
-
-    local target = Players:FindFirstChild(targetName)
-    if not target then
-        return
-    end
-
-    -- Process validated request
-    applyDamage(target, amount)
-end)
-
--- Fire to a specific client
-damageEvent:FireClient(somePlayer, "You took damage!", 25)
-
--- Fire to all clients
-damageEvent:FireAllClients("Boss spawned!", bossPosition)
-
--- CLIENT SIDE
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local damageEvent = ReplicatedStorage:WaitForChild("DamageEvent")
-
--- Listen for server messages
-damageEvent.OnClientEvent:Connect(function(message: string, data: any)
-    print(message)
-end)
-
--- Send request to server
-damageEvent:FireServer("EnemyA", 50)
+    return nil
+end
 ```
 
----
+See [networking](multiplayer-networking.md), [server validation](security-hardening.md)
+and the [shop module](../recipes/Shop.luau) for complete transaction rules.
 
 ## OOP Patterns
 
@@ -897,10 +863,8 @@ local function retryAsync<T>(maxAttempts: number, delayBetween: number, fn: () -
     return nil
 end
 
--- Usage: retry DataStore calls
-local data = retryAsync(3, 1, function()
-    return dataStore:GetAsync("player_123")
-end)
+-- Use this optional-return helper only when nil is unambiguous.
+-- For a profile read, return success separately from the stored value.
 ```
 
 ### Coroutines
@@ -1423,7 +1387,7 @@ local response = HttpService:RequestAsync({ Url = "https://api.example.com" })
 local success, data = pcall(dataStore.GetAsync, dataStore, "key")
 if not success then
     warn("DataStore read failed:", data)
-    data = {} -- fallback
+    return -- abort the load and disable writes until recovery
 end
 
 local success, response = pcall(HttpService.RequestAsync, HttpService, {
@@ -1434,56 +1398,11 @@ if not success then
 end
 ```
 
-### Trusting Client Input
+### Trusting client input
 
-```luau
--- BAD: applying client values without validation
-remoteEvent.OnServerEvent:Connect(function(player, damage, targetName)
-    local target = Players:FindFirstChild(targetName)
-    target.Character.Humanoid:TakeDamage(damage) -- client controls damage!
-end)
-
--- GOOD: validate everything, use server-authoritative logic
-remoteEvent.OnServerEvent:Connect(function(player: Player, targetName: unknown)
-    -- Type validation
-    if typeof(targetName) ~= "string" then
-        return
-    end
-
-    -- Existence validation
-    local target = Players:FindFirstChild(targetName)
-    if not target or not target.Character then
-        return
-    end
-
-    local targetHumanoid = target.Character:FindFirstChildOfClass("Humanoid")
-    if not targetHumanoid then
-        return
-    end
-
-    -- Server calculates damage based on attacker's weapon, not client data
-    local weapon = getEquippedWeapon(player)
-    if not weapon then
-        return
-    end
-
-    -- Range check
-    local attackerPos = player.Character and player.Character:GetPivot().Position
-    local targetPos = target.Character:GetPivot().Position
-    if not attackerPos or (attackerPos - targetPos).Magnitude > weapon.range then
-        return
-    end
-
-    -- Cooldown check
-    if not canAttack(player) then
-        return
-    end
-
-    targetHumanoid:TakeDamage(weapon.damage)
-end)
-```
-
----
+A bounded damage value is still an unauthorized outcome if the client chose it.
+Send attack intent, derive a weapon from the actor's equipped state and have server logic
+validate time, phase, range, occlusion and legal targets. See [combat](combat-systems.md).
 
 ## Sharp Edges
 

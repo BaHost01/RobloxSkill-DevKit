@@ -1,5 +1,24 @@
 # Roblox GUI/UI Systems Reference
 
+## Start with one screen
+
+Use [the starter HUD](../starters/base/src/client/Hud.client.luau) for a responsive objective,
+progress bar and optional action binding. Build inside the player's UI, connect to state
+changes before reading the initial value, and decide whether this screen survives respawn.
+Keep server state separate from the visible text and buttons.
+
+- Constrain widths on large screens. Check device safe areas, top-bar clearance,
+  touch movement controls and long translations at small sizes.
+- Use `Activated` for buttons and an explicit focus path for controller users.
+  When a modal closes, restore focus to its opener. Provide a cancel action.
+- On a purchase, disable duplicate submission, show pending feedback, recover from failure
+  and display the authoritative result. Use [the shop rules](inventory-systems.md) on the server.
+- Clean up hotkeys and service connections when closing or replacing a screen.
+  Reopen it five times and confirm one action still produces one request.
+
+The examples below are independent UI patterns. Their server remotes, assets and identifiers
+must match the host project's contracts.
+
 ## 1. Overview
 
 Load this reference when working on any UI-related task in Roblox:
@@ -489,8 +508,8 @@ end)
 local mousePos = UserInputService:GetMouseLocation() -- Vector2
 
 -- Detect platform
-local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-local isConsole = UserInputService.GamepadEnabled
+local touchAvailable = UserInputService.TouchEnabled
+local gamepadAvailable = UserInputService.GamepadEnabled
 
 -- Hide mouse cursor
 UserInputService.MouseIconEnabled = false

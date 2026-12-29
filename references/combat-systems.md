@@ -18,7 +18,11 @@ This reference covers:
 - Cooldown enforcement
 - Anti-exploit hardening
 
-All code examples are production-grade Luau. Adapt to your game's scale.
+Use the examples below as separate patterns. For a small, runnable example inspect
+[the arena pulse](../starters/battle-royale/Game.luau) with its [server entry point](../starters/base/src/server/Main.server.luau).
+For a weapon, add equipped-state checks, obstruction queries, team policy and server timing
+before authorizing damage. Keep visual prediction separate. Test two characters using the
+same target, a reset during windup, latency, a blocked line of sight and duplicate input.
 
 ---
 
@@ -934,7 +938,7 @@ end)
 
 ---
 
-## 10. Complete Melee Combat System
+## 10. Melee combat integration example
 
 This ties together the state machine, hitbox detection, damage calculation, and cooldowns into a working server-side combat handler.
 
@@ -1005,6 +1009,7 @@ end
 
 -- Knockback helper
 local function applyKnockback(targetRootPart: BasePart, direction: Vector3, force: number)
+    if not (direction.Magnitude > 0 and direction.Magnitude < math.huge) then return end
     local attachment = targetRootPart:FindFirstChild("RootAttachment") :: Attachment?
     if not attachment then
         return

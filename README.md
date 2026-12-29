@@ -1,119 +1,103 @@
-# roblox-game — Claude Code Skill
+# RobloxSkill DevKit
 
-The ultimate Roblox game development Claude Code skill. A self-contained, full-lifecycle development companion that serves all skill levels with deep Luau expertise, autonomous game building via MCP Studio integration, and comprehensive knowledge of game design, monetization, security, and performance optimization.
+Build a Roblox prototype from a terminal, open it in Studio, and change the rules in Luau.
+The same kit installs as **roblox-game** for Claude Code, Codex, Gemini CLI and Antigravity.
 
-## Stats
+[Start a game](#start-a-game) · [Install the skill](#install-the-skill) · [Inspect a project](#inspect-a-project) · [Run tests](#run-tests)
 
-- **31 files** | **30,677 lines** | **1.0 MB**
-- 121-line SKILL.md router with lazy-loaded references
-- 3-mode MCP Studio integration (full/standard/offline)
+## Start a game
 
-## Architecture
+From this repository's root, with Python 3.10 or newer, run the following in PowerShell.
+On macOS or Linux replace `py -3` with `python3`. No pip install or Roblox credentials are needed.
 
-**Router + Reference Library** — lightweight SKILL.md dispatcher with lazy-loaded deep knowledge.
-
-```
-roblox-game/
-├── SKILL.md                    # Router (121 lines, 18 routing paths)
-├── references/                 # 16 deep reference files
-│   ├── luau-mastery.md
-│   ├── architecture-patterns.md
-│   ├── mcp-orchestration.md
-│   ├── security-hardening.md
-│   ├── datastore-persistence.md
-│   ├── gui-systems.md
-│   ├── performance-optimization.md
-│   ├── monetization-systems.md
-│   ├── combat-systems.md
-│   ├── inventory-systems.md
-│   ├── game-design-roblox.md
-│   ├── tooling-ecosystem.md
-│   ├── animation-vfx.md
-│   ├── multiplayer-networking.md
-│   ├── testing-patterns.md
-│   └── sharp-edges.md
-├── templates/                  # 7 game templates
-│   ├── game-scaffold.md        # Universal base (any genre)
-│   ├── genre-simulator.md      # Pet Simulator style
-│   ├── genre-tycoon.md         # Retail Tycoon style
-│   ├── genre-obby.md           # Tower of Hell style
-│   ├── genre-rpg.md            # Blox Fruits style
-│   ├── genre-horror.md         # Doors style
-│   └── genre-battle-royale.md  # Battle royale style
-└── workflows/                  # 7 guided workflows
-    ├── new-game.md             # Build a game from scratch
-    ├── debug-loop.md           # Iterative MCP debugging
-    ├── performance-audit.md    # Performance profiling
-    ├── security-audit.md       # Security review
-    ├── publish-checklist.md    # Pre-publish verification
-    ├── monetization-audit.md   # Revenue optimization
-    └── code-review.md          # Code quality review
+```powershell
+py -3 devkit.py new obby ../Skyline
 ```
 
-## Features
+Open **Skyline/Play.rbxlx** in Roblox Studio and press **Play**. The server builds the world
+at runtime. Jump to gate 1, miss a platform to test respawn, then finish and try to beat your time.
+All starter progress is session-only. There are no live purchases or data store writes.
 
-### MCP Studio Integration (3 Modes)
+Prefer to skip Python? Download the **RobloxSkill-DevKit** artifact from a successful
+[DevKit run](https://github.com/BaHost01/RobloxSkill-DevKit/actions/workflows/devkit.yml)
+and open a starter's `Play.rbxlx`. You can also [place the files manually](templates/game-scaffold.md).
 
-| Mode | Server | Tools | Capabilities |
-|------|--------|-------|-------------|
-| **Full** | boshyxd/robloxstudio-mcp | 39 | Project exploration, autonomous building, iterative debugging, bulk ops, Creator Store |
-| **Standard** | Roblox/studio-rust-mcp-server | 6 | Code execution, model insertion, console reading, play mode control |
-| **Offline** | None | 0 | Pure Luau code generation with placement instructions |
+| Pass to `new` | Game | First thing to try |
+| --- | --- | --- |
+| `sandbox` | [First Light](templates/game-scaffold.md) | Charge a beacon three times |
+| `obby` | [Skyline Relay](templates/genre-obby.md) | Race eight checkpoints |
+| `simulator` | [Prism Quarry](templates/genre-simulator.md) | Mine, sell and upgrade a drill |
+| `tycoon` | [Solar Works](templates/genre-tycoon.md) | Build a private solar array |
+| `rpg` | [Ember Trail](templates/genre-rpg.md) | Take a bounty and duel a guardian |
+| `horror` | [Last Signal](templates/genre-horror.md) | Repair relays together before a blackout |
+| `battle-royale` | [Closing Orbit](templates/genre-battle-royale.md) | Dodge a shrinking zone solo or push rivals out |
 
-Auto-detects which server is available and adapts all workflows accordingly.
+### Edit and rebuild
 
-### Genre Templates
+Change `src/server/Rules.luau` for game logic, `src/server/Game.luau` for the map,
+`src/shared/Theme.luau` for colors or `src/client/Hud.client.luau` for presentation.
+From the kit folder, rebuild to a fresh file.
 
-Each template includes complete, production-ready Luau code for every core system:
+```powershell
+py -3 devkit.py build ../Skyline -o ../Skyline/Edited.rbxlx
+```
 
-- **Simulator** — Collection, pet system (hatching + rarity), zones, upgrades, prestige/rebirth
-- **Tycoon** — Plot claiming, droppers/collectors, button pad purchasing, income, tiers
-- **Obby** — Checkpoints, 5 obstacle types, timer/speedrun, leaderboards
-- **RPG** — Character stats + leveling, quest system, NPC AI, dialog trees, zones
-- **Horror** — Atmosphere control, monster AI (5-state FSM), event sequencer, jumpscares, flashlight
-- **Battle Royale** — Match lifecycle, shrinking storm, loot spawning, elimination tracking, spectator
+The built-in packer handles the original three flat source folders. Use
+`rojo build -o Edited.rbxlx` inside the generated project for custom mounts, metadata,
+nested folders or models. The snapshot and source tree do not sync automatically.
+Save Studio edits under a separate name. Each project includes a playtest guide and Luau tests.
 
-### Guided Workflows
+## Install the skill
 
-- **New Game** — Build a complete game from a description in 8 steps
-- **Debug Loop** — Iterative error detection and fixing (max 5 attempts)
-- **Performance Audit** — Part count, script, memory, and network analysis
-- **Security Audit** — RemoteEvent validation, client trust, data exposure review
-- **Publish Checklist** — 60+ item pre-launch verification across 10 categories
-- **Monetization Audit** — GamePass, DevProduct, Premium, and Ad optimization
-- **Code Review** — A-F quality rating with specific fixes
+Choose **one** client and scope. For the current user, run the matching command.
 
-### Deep References
+| Client | Command | User directory |
+| --- | --- | --- |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `py -3 devkit.py install claude --user` | `~/.claude/skills/roblox-game` |
+| [Codex](https://developers.openai.com/codex/skills/) | `py -3 devkit.py install codex --user` | `~/.agents/skills/roblox-game` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `py -3 devkit.py install gemini --user` | `~/.gemini/skills/roblox-game` |
+| [Antigravity](https://antigravity.google/docs/skills/) | `py -3 devkit.py install antigravity --user` | `~/.gemini/config/skills/roblox-game` |
 
-16 reference files covering every aspect of Roblox development:
-- Luau language mastery with type system and OOP patterns
-- Game architecture (services, client-server, modules, frameworks)
-- Security hardening (never trust client, validation, rate limiting)
-- DataStore persistence (ProfileService, session locking, migration)
-- And 12 more specialized topics
+For one game, replace `--user` with `--project ../Skyline`. Codex and Antigravity share
+the project path `.agents/skills/roblox-game`. Reload the client and select `roblox-game`.
+Try “Add a personal best timer to this obby and test two players finishing independently.”
 
-### Sharp Edges
+The installer copies the [skill](SKILL.md), CLI, references, workflows, templates, starters and recipes.
+It leaves existing directories untouched. To update, move the previous installation outside
+the skills directory, install again and compare local edits. To uninstall, remove that installed copy.
+[Studio MCP](references/mcp-orchestration.md) is optional and configured separately.
 
-12 severity-rated gotchas that save you from disaster (Critical → Low):
-- DataStore data loss, client-side currency, ProcessReceipt bugs
-- Memory leaks, RemoteEvent flooding, BindToClose timeout
-- And 6 more common pitfalls with Luau code fixes
+## Inspect a project
 
-## Usage
+```powershell
+py -3 devkit.py list
+py -3 devkit.py search "session locking" --limit 3
+py -3 devkit.py doctor ../Skyline --json
+```
 
-The skill is automatically invoked when you mention Roblox, Luau, game development, or any related keyword in Claude Code.
+`doctor` reads top-level Rojo mounts, counts source files and flags review candidates like
+client data store calls and multiple receipt owners. It skips common dependency folders.
+These are filename and text checks, not full Luau analysis. Review findings in context.
+All commands support `--json`. Preview writes with `--dry-run`. A failed diagnostic returns 1,
+warnings return 1 with `--strict`, and invalid usage or a conflicting output returns 2.
 
-**Example prompts:**
-- "Build me a pet simulator with 3 zones"
-- "How do I save player data in Roblox?"
-- "Review my game's security"
-- "Optimize this game for mobile"
-- "Add a shop system with GamePasses"
+## Extend the kit
 
-## Installation
+- [Integrate a feature](workflows/feature.md), [debug](workflows/debug-loop.md), [profile](workflows/performance-audit.md) or [prepare a release](workflows/publish-checklist.md).
+- Use [Shop](recipes/Shop.luau) for revision-checked purchases, [Scope](recipes/Scope.luau) for cleanup and [Ledger](recipes/Ledger.luau) to study idempotent wallet updates. Read the [limits](references/monetization-systems.md) before adapting the wallet.
+- [SKILL.md](SKILL.md) indexes all 16 reference topics and eight workflows. The [original plans](docs/plans/) document the previous version. [Earlier long-form examples](https://github.com/BaHost01/RobloxSkill-DevKit/tree/3f38c3f6cce34d325b7e504bb7f39f41051d4c47) remain available for migration.
 
-Already installed at `~/.claude/skills/roblox-game/`. The skill is detected automatically by Claude Code.
+## Run tests
 
-## Design Documents
+```powershell
+py -3 -m unittest discover -s tests -v
+```
 
-See `docs/plans/` for the full design document and 32-task implementation plan.
+Python tests run without third-party packages. With Luau, Rojo and StyLua on PATH, the suite
+also checks formatting, compiles marked Luau examples, runs the rule and recipe specs and
+compares each generated place with a Rojo build. Set `DEVKIT_REQUIRE_TOOLS=1` to fail on missing
+tools. Set `DEVKIT_ROBLOX_DEFS` to a Roblox definitions file and install `luau-lsp` to type-check
+each generated project. See the [CI tool versions](.github/workflows/devkit.yml).
+
+Studio playtests are separate. Use the generated `PLAYTEST.md` for input, respawn, device and
+multiplayer checks.

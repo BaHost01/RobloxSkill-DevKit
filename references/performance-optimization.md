@@ -14,45 +14,31 @@ Performance optimization is not a one-time task. It should be revisited after ev
 
 ---
 
-## 2. Performance Targets
+## 2. Performance targets
 
-| Metric | Desktop | Mobile |
-|---|---|---|
-| Frame Rate | 60 fps | 30 fps minimum |
-| Memory Budget | ~1 GB | ~500 MB |
-| Network | Minimize remote frequency | Same, with smaller payloads |
-| Load Time | Under 10 seconds | Under 15 seconds |
+Measure a specific build on representative devices. For 60 FPS the whole frame has about
+16.67 ms. For 30 FPS it has about 33.33 ms. Record a typical and a slow frame time, peak
+memory, input latency and time to the first playable action. Set targets from your game
+and device mix. CPU, render, simulation and network work have different bottlenecks.
 
-**Key principles:**
+Capture a baseline before changing code. See the [performance audit](../workflows/performance-audit.md).
 
-- Always measure against the *lowest-spec target device*, not your development machine.
-- Frame budget at 60 fps is ~16.6 ms per frame. At 30 fps it is ~33.3 ms.
-- Network: keep RemoteEvent calls under 50 per second per client. Prefer batching.
+## 3. Scene and replication costs
 
----
+### Geometry
 
-## 3. Part Count Optimization
-
-### Limits
-
-- **Per model:** aim for a maximum of ~500 parts.
-- **Total scene:** keep the visible scene under 10,000 parts.
-- Fewer parts means less physics simulation, less rendering overhead, and faster replication.
-
-### MeshParts Over Unions
-
-- `UnionOperation` recalculates collision geometry at runtime and is more expensive.
-- Export unions as MeshParts in Studio (right-click > Export Selection) and re-import.
-- MeshParts use a fixed collision fidelity that is cheaper to compute.
+Count visible objects, draw calls, physics work and replicated changes independently.
+Compare simple parts with reusable meshes under the same lighting and camera. Choose collision
+fidelity for gameplay requirements. Decorative details often need no collision, touch or queries.
+Check effects on raycasts before disabling queries. Use low-detail variants at distance.
 
 ### StreamingEnabled
 
-For large maps, enable `Workspace.StreamingEnabled`:
-
-- `StreamingTargetRadius` — the radius (in studs) the engine tries to keep loaded around the player. Start at 256 and tune.
-- `StreamingMinRadius` — the minimum guaranteed radius. Set to ~64 to ensure nearby content is always present.
-- `StreamingPauseMode` controls what happens when content is not yet loaded (Default, Disabled, ClientPhysicsPause).
-- Mark critical models with `ModelStreamingMode = Persistent` so they are never streamed out.
+Configure streaming properties in Studio. Inspect `StreamingMinRadius`, `StreamingTargetRadius`,
+`StreamingIntegrityMode` and per-model streaming settings with the actual map. Use persistent
+models sparingly. Let client behavior tolerate objects streaming out and back in. Reconnect
+when they reappear. Keep gameplay rules on the server. Test rapid travel on a slower connection.
+See [Workspace](https://create.roblox.com/docs/reference/engine/classes/Workspace).
 
 ### Anchoring
 
@@ -377,38 +363,15 @@ Roblox also has built-in `MeshPart.RenderFidelity` (Automatic, Performance, Prec
 
 ## 8. Mobile-Specific Optimization
 
-### Part Counts
+### Device-aware detail
 
-- Target 30-50% fewer parts than desktop. If the desktop budget is 10K parts, aim for 5-7K on mobile.
-- Use `UserInputService:GetPlatform()` or screen size to detect mobile and reduce detail.
-
-### Simplified Particle Effects
-
-- Halve the `Rate` of particle emitters on mobile.
-- Reduce `Lifetime` to keep fewer active particles.
-- Disable non-essential emitters entirely.
-
-### Touch-Optimized UI
-
-- Minimum touch target size: **44x44 points** (following Apple HIG).
-- Add padding between interactive elements.
-- Use `GuiObject.Active = true` to ensure touch events register.
-- Avoid hover-dependent UI (mobile has no hover state).
-
-### Reduced Draw Distance
-
-```lua
-if UserInputService.TouchEnabled then
-	workspace.StreamingTargetRadius = 128 -- lower than desktop
-	workspace.StreamingMinRadius = 48
-end
-```
-
-### Memory-Efficient Assets
-
-- Use lower-resolution textures on mobile (256x256 where desktop uses 512x512).
-- Reduce mesh polygon counts for mobile LOD models.
-- Monitor memory with `Stats():GetTotalMemoryUsageMb()` and warn/act if approaching 500 MB.
+- Offer a low-effects option. Reduce particle lifetime, rate, local cosmetic density and
+  post-processing in stages. Preserve warnings needed to play.
+- Use input modes for control hints. A touch screen alone does not establish a performance budget.
+- Keep controls separated from movement and jump buttons. Test the smallest intended screen.
+- Profile texture, mesh and audio memory. Review each category using the same route and camera
+  across builds. Avoid inferring a leak from a single spike.
+- Control streaming distances in the place settings. Adjust local cosmetic detail independently.
 
 ### Test on Low-End Devices
 
@@ -649,7 +612,7 @@ Common leak sources:
 - Closures capturing large upvalues that outlive their usefulness.
 - Module-level tables that grow indefinitely without cleanup.
 
-Detect leaks by monitoring `Stats:GetTotalMemoryUsageMb()` over time. If memory grows continuously during gameplay without stabilizing, there is a leak.
+Track memory across repeated identical rounds and idle periods. Investigate continued growth by category and confirm which objects are retained.
 
 ```lua
 -- Simple memory monitor

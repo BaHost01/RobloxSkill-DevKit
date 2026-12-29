@@ -1,0 +1,18 @@
+--!strict
+local scope = require("./Scope").new()
+local log = {}
+scope.add(function()
+	table.insert(log, "first")
+end)
+scope.add(function()
+	error("broken release")
+end)
+scope.add(function()
+	table.insert(log, "last")
+end)
+assert(#scope.close() == 1 and #scope.close() == 0)
+scope.add(function()
+	table.insert(log, "late")
+end)
+assert(table.concat(log, ",") == "last,first,late")
+print("PASS cleanup order, errors and repeated close")
