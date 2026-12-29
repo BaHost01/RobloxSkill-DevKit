@@ -35,12 +35,12 @@ Roblox games are built on a **tree of Instances**. Every object (parts, scripts,
 
 Roblox automatically replicates (syncs) parts of the data model from server to clients:
 
-- **Server to all clients:** Anything in `Workspace`, `ReplicatedStorage`, `ReplicatedFirst`, `Lighting`, `SoundService`, `Chat`, and `Teams` is visible to every connected client.
+- **Server to all clients:** Assume objects in replicated containers are public. Clients can have different subsets of Workspace under streaming.
 - **Server-only (hidden from clients):** `ServerScriptService` and `ServerStorage` are never sent to clients. This is the correct place for server logic and secret assets.
 - **Per-player:** Each player gets their own `PlayerGui` (cloned from `StarterGui`), `PlayerScripts` (cloned from `StarterPlayerScripts`), `StarterGear` (cloned from `StarterPack`), and `Backpack`.
 - **Client to server:** Clients can modify their own character and certain local objects, but those changes do **not** replicate to the server unless the server has granted network ownership of that instance.
 
-**Key rule:** If the server creates or changes an instance in a replicated container, all clients see it. If a client creates something locally, only that client sees it (unless the server replicates it).
+**Key rule:** Replication is asynchronous and streaming may remove distant objects. If a client creates something locally, only that client sees it (unless the server replicates it).
 
 ---
 
@@ -311,52 +311,21 @@ NotifyEvent.OnClientEvent:Connect(function(message, amount)
 end)
 ```
 
-**Client to Server:**
-```lua
--- CLIENT: fire to server
-local DamageEvent = game:GetService("ReplicatedStorage").Remotes.DamageEvent
-DamageEvent:FireServer(targetId, 25)
-```
+**Client to server**
 
-```lua
--- SERVER: listen for client messages (player is auto-injected as first arg)
-local DamageEvent = game:GetService("ReplicatedStorage").Remotes.DamageEvent
-
-DamageEvent.OnServerEvent:Connect(function(player, targetId, damage)
-    -- ALWAYS validate! Never trust the client.
-    if not isValidTarget(targetId) then return end
-    if damage > MAX_ALLOWED_DAMAGE then return end
-
-    applyDamage(player, targetId, damage)
-end)
-```
+Send intent only. In [Closing Orbit](../starters/battle-royale/Game.luau) the client requests
+a pulse with no arguments. The server owns the roster, distance, target selection and displacement.
+Read [Main](../starters/base/src/server/Main.server.luau) and [Hud](../starters/base/src/client/Hud.client.luau)
+for both sides of that request. See [validation](security-hardening.md) for actions with payloads.
 
 ### RemoteFunction (Sync, Two-Way / Request-Response)
 
 Use when the caller needs a return value. **Only use `InvokeServer` (client calling server).** Avoid `InvokeClient` because if the client disconnects or errors, the server thread hangs.
 
-```lua
--- CLIENT: request data from server
-local GetInventory = game:GetService("ReplicatedStorage").Remotes.GetInventory
-
-local inventory = GetInventory:InvokeServer()
-for _, item in inventory do
-    print(item.Name, item.Quantity)
-end
-```
-
-```lua
--- SERVER: handle the request
-local GetInventory = game:GetService("ReplicatedStorage").Remotes.GetInventory
-
-GetInventory.OnServerInvoke = function(player)
-    -- player is auto-injected
-    local data = DataManager.getPlayerData(player)
-    return data.Inventory
-end
-```
-
-> **Warning:** Never use `RemoteFunction:InvokeClient()`. If the client's callback errors or the player leaves, the server-side calling thread yields forever. Use `RemoteEvent` pairs instead if you need server-to-client request/response.
+Keep requests bounded. Rate-limit the caller, verify profile readiness and return only an authorized
+view. Handle an unavailable response and reject stale versions. Do not block critical game logic
+on a client reply. An error or disconnect can raise an error, and a client that never returns
+can leave the caller waiting indefinitely. Use a request ID and time-limited event pair when appropriate.
 
 ### BindableEvent (Same-Side Communication)
 
@@ -368,13 +337,13 @@ local RoundEndEvent = Instance.new("BindableEvent")
 RoundEndEvent.Name = "RoundEndEvent"
 RoundEndEvent.Parent = game:GetService("ServerScriptService")
 
--- Script A
-RoundEndEvent:Fire("Team Alpha", 15)
-
 -- Script B
 RoundEndEvent.Event:Connect(function(winningTeam, score)
     print(winningTeam .. " won with " .. score .. " points")
 end)
+
+-- Fire after registration
+RoundEndEvent:Fire("Team Alpha", 15)
 ```
 
 ### UnreliableRemoteEvent (High-Frequency, Loss-Tolerant)
@@ -385,30 +354,9 @@ Use for data that is sent very frequently where occasional packet loss is accept
 
 **Do NOT use for:** Damage, purchases, state changes, anything where a missed packet causes bugs.
 
-```lua
--- ReplicatedStorage/Remotes/CursorPosition (UnreliableRemoteEvent instance)
-
--- CLIENT: send cursor position every frame
-local RunService = game:GetService("RunService")
-local CursorEvent = game:GetService("ReplicatedStorage").Remotes.CursorPosition
-
-RunService.RenderStepped:Connect(function()
-    local mousePos = UserInputService:GetMouseLocation()
-    CursorEvent:FireServer(mousePos)
-end)
-```
-
-```lua
--- SERVER: relay to other players
-CursorEvent.OnServerEvent:Connect(function(player, mousePos)
-    -- Relay to everyone except the sender
-    for _, otherPlayer in Players:GetPlayers() do
-        if otherPlayer ~= player then
-            CursorEvent:FireClient(otherPlayer, player, mousePos)
-        end
-    end
-end)
-```
+Prefer local rendering. For shared cursor hints, send only meaningful changes at a bounded
+rate and accept loss. Validate finite coordinates and phase before forwarding to relevant
+recipients. Never broadcast an unchecked payload to all players each frame.
 
 ### Communication Summary Table
 
@@ -487,16 +435,20 @@ InventoryModule.init()
 
 ### Avoiding Circular Dependencies
 
-Circular dependencies occur when Module A requires Module B, and Module B requires Module A. This causes an infinite loop or returns `nil`.
+Circular dependencies occur when Module A requires Module B, and Module B requires Module A. Both modules can wait indefinitely for each other.
 
 **Problem:**
 ```lua
 -- ModuleA.lua
+local ModuleA = {}
 local ModuleB = require(script.Parent.ModuleB) -- ModuleB hasn't finished loading
 -- ...
 return ModuleA
+```
 
+```lua
 -- ModuleB.lua
+local ModuleB = {}
 local ModuleA = require(script.Parent.ModuleA) -- ModuleA hasn't finished loading
 -- ...
 return ModuleB
@@ -530,7 +482,7 @@ ModuleA.init(modules)
 ModuleB.init(modules)
 
 -- Now start the game
-ModuleA.start()
+ModuleA.doSomething()
 ```
 
 **Solution 2: Dependency inversion -- extract shared logic into a third module**
@@ -889,25 +841,9 @@ Every `OnServerEvent` and `OnServerInvoke` handler must validate:
 - **Ownership checking:** Does this player have permission to perform this action?
 - **Rate limiting:** Is this player sending requests too fast?
 
-```lua
-RemoteEvent.OnServerEvent:Connect(function(player, targetId, ...)
-    -- Type check
-    if typeof(targetId) ~= "string" then return end
-
-    -- Existence check
-    local target = findEntityById(targetId)
-    if not target then return end
-
-    -- Range check
-    local character = player.Character
-    if not character then return end
-    local distance = (character.PrimaryPart.Position - target.Position).Magnitude
-    if distance > MAX_INTERACTION_RANGE then return end
-
-    -- Process the valid request
-    processAction(player, target)
-end)
-```
+See [ProximityPrompt and remote checks](security-hardening.md). The
+[shop transaction](../recipes/Shop.luau) demonstrates a finite integer quantity, a server catalog
+and a revision check. The caller owns the actor, location and rate limit.
 
 ### Use ModuleScripts Everywhere
 
@@ -918,7 +854,7 @@ Avoid putting game logic directly in Scripts or LocalScripts. Instead, keep Scri
 Create all RemoteEvents and RemoteFunctions in one place rather than scattering `Instance.new("RemoteEvent")` across multiple scripts.
 
 ```lua
--- ServerScriptService/CreateRemotes.server.lua (runs first)
+-- Run once inside the server bootstrap before dependent services start.
 local remoteFolder = Instance.new("Folder")
 remoteFolder.Name = "Remotes"
 remoteFolder.Parent = game:GetService("ReplicatedStorage")

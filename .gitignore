@@ -1,1 +1,13 @@
 .claude/
+.agents/
+.gemini/
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+dist/
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+.DS_Store

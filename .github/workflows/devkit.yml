@@ -1,0 +1,58 @@
+name: DevKit
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install verified tools for integration tests
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/tools"
+          cd "$RUNNER_TEMP/tools"
+          fetch_archive() {
+            curl -fsSL --retry 3 "https://github.com/$1" -o tool.zip
+            echo "$2  tool.zip" | sha256sum --check -
+            unzip -oq tool.zip
+          }
+          fetch_archive luau-lang/luau/releases/download/0.751/luau-ubuntu.zip 5078ded062b0fbc9a9250974b4bcaa6cd10886c24ca4cefa75ef6ab6bd4af1e9
+          fetch_archive rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-linux-x86_64.zip 4d451aa970f3c5f2bd28382fab7998c4e4e15c2090ba5dbd59b807d6eeacd863
+          fetch_archive JohnnyMorganz/StyLua/releases/download/v2.7.0/stylua-linux-x86_64-musl.zip aabe53d02e8f13a8a105a4d440f0352cb6eb4f22989f337c79bc5ef659277856
+          fetch_archive JohnnyMorganz/luau-lsp/releases/download/1.71.0/luau-lsp-linux-x86_64.zip 8da6ed202c577bca5907ba40d43eb8f50c8807f427a866622c8831fdc11418c2
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/e9088064488d411ba20a41a17ac349fbcc86135e/scripts/globalTypes.d.luau -o types.luau
+          echo "c3e6361aecb4155e9c9ceaae09e9fe9be199596c737db7a10a9d72adca0a797a  types.luau" | sha256sum --check -
+          echo "$PWD" >> "$GITHUB_PATH"
+          echo "DEVKIT_REQUIRE_TOOLS=1" >> "$GITHUB_ENV"
+          echo "DEVKIT_ROBLOX_DEFS=$PWD/types.luau" >> "$GITHUB_ENV"
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+      - name: Assemble starters and portable skill
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from kit import library, project
+          for genre in project.CATALOG:
+              project.write_new(Path("dist") / genre, project.project_files(genre, genre), False)
+          project.write_new(Path("dist/roblox-game"), library.payload(), False)
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: runner.os == 'Linux'
+        with:
+          name: RobloxSkill-DevKit
+          path: dist/
+          if-no-files-found: error

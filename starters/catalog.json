@@ -1,0 +1,9 @@
+{
+  "sandbox": ["First Light", "Switch on the beacon, then build your own interaction."],
+  "obby": ["Skyline Relay", "Clear a floating checkpoint course and beat your best time."],
+  "simulator": ["Prism Quarry", "Mine crystals, sell a load and upgrade your drill."],
+  "tycoon": ["Solar Works", "Collect energy and build a personal array of solar towers."],
+  "rpg": ["Ember Trail", "Take a bounty, duel a guardian and return for a level."],
+  "horror": ["Last Signal", "Restore three relays and escape a hunting light together."],
+  "battle-royale": ["Closing Orbit", "Survive the shrinking ring and pulse opponents away."]
+}

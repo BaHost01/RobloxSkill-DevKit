@@ -1,0 +1,11 @@
+--!strict
+local Guard = require("../src/server/Guard")
+local take, forget = Guard.gate(0.5)
+assert(take(1, 0) and not take(1, 0.49))
+assert(take(2, 0) and take(1, 0.5))
+assert(not take(1, 0.5) and not take(2, 0 / 0))
+forget(1)
+assert(take(1, 0))
+assert(Guard.inRange(8, 8) and not Guard.inRange(8.01, 8))
+assert(not Guard.inRange(0 / 0, 8) and not Guard.inRange(math.huge, 8))
+print("PASS interaction checks")

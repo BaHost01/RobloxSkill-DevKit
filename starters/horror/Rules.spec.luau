@@ -1,0 +1,13 @@
+--!strict
+local Rules = require("../src/server/Rules")
+local s = Rules.new()
+assert(not Rules.escape(s) and not Rules.restore(s, 0))
+assert(Rules.restore(s, 1) and not Rules.restore(s, 1))
+assert(Rules.restore(s, 3) and Rules.restore(s, 2))
+assert(Rules.escape(s) and not Rules.escape(s))
+Rules.advance(s, 99)
+assert(s.result == "Team escaped!")
+local other = Rules.new()
+Rules.advance(other, 80)
+assert(other.result == "Power lost." and not Rules.restore(other, 1))
+print("PASS horror rules")

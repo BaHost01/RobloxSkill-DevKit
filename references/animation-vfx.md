@@ -1,5 +1,18 @@
 # Animation & VFX Reference
 
+## Before adding effects
+
+Use a server-created Animator for replicated characters. Keep cosmetic effects local
+where possible. Bind markers to audiovisual cues. Authorize hits on the server using
+the combat timeline and a validated target. A missing animation must never block
+the round. Inspect rig type, asset permissions, Animator ancestry and conflicting priorities
+when a track plays only on one client.
+
+For bursts and repeated interactions set a per-device budget. Cap overlapping effects,
+disconnect marker callbacks when tracks change and restore camera settings after interruption.
+Offer reduced motion and avoid rapid flashes. Test cancellation by resetting during a skill.
+Example IDs are placeholders. Use assets the experience has permission to load.
+
 ## Overview
 
 Load this reference when working on:
@@ -17,7 +30,7 @@ Load this reference when working on:
 
 ## Character Animation
 
-### Animator Service on Humanoid
+### Animator on a Humanoid
 
 Every `Humanoid` has (or should have) an `Animator` child. The `Animator` is the engine that plays, blends, and prioritizes animation tracks on a character rig.
 
@@ -1036,7 +1049,7 @@ end
 
 ## Complete Hit Effect System
 
-A production-ready system combining white flash, particle burst, sound stinger, and camera shake. Designed for client-side use (LocalScript or module required from a LocalScript).
+An example combining flash, particles, sound and camera shake. Replace example IDs with approved assets and respect reduced-effects settings. Designed for client-side use (LocalScript or module required from a LocalScript).
 
 ```luau
 --[[
